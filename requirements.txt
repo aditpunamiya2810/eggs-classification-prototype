@@ -1,6 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.9.1+cpu
+torchvision==0.24.1+cpu
 fastapi==0.141.1
 uvicorn==0.52.1
 python-multipart==0.0.32
 Pillow==13.0.0
 numpy==2.3.5
-ultralytics==8.3.221
+ultralytics-opencv-headless==8.3.252
