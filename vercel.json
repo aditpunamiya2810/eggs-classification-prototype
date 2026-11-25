@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "functions": {
+    "app.py": {
+      "maxDuration": 300,
+      "includeFiles": "{models/**,eggscope/static/**,CAPTURE_SETUP.md}",
+      "excludeFiles": "{tests/**,training/**,.venv/**,venv/**,node_modules/**,**/__pycache__/**,*.zip}"
+    }
+  }
+}
