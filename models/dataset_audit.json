@@ -1,0 +1,30 @@
+{
+  "source_sha256": "770c1c013b7d98786ef83f1ff36fcccfd27e96de06222568a927696f357d2783",
+  "source_copy": "dataset/working_copies/source/",
+  "unique_images": 691,
+  "converted_polygon_rows": 179,
+  "counts": {
+    "original_boxes_Uncandeled": 15869,
+    "detection_images_train": 631,
+    "detection_boxes_train": 17817,
+    "original_boxes_Infertile": 1909,
+    "classification_train_Fertile": 69,
+    "original_boxes_Fertile": 99,
+    "classification_val_Fertile": 15,
+    "detection_images_val": 30,
+    "detection_boxes_val": 30,
+    "classification_test_Fertile": 15,
+    "detection_images_test": 30,
+    "detection_boxes_test": 30,
+    "classification_train_Infertile": 70,
+    "classification_val_Infertile": 15,
+    "classification_test_Infertile": 15
+  },
+  "candling_semantics": "Uncandeled = not candled; fertility unknown",
+  "split_policy": "All tray frames held together in TRAIN; single-egg groups inferred from filename and stratified by source label.",
+  "evaluation_scope": "Validation/test cover single eggs only. No independent tray generalization estimate is available.",
+  "grouping_status": "INFERRED_NOT_PHYSICAL_ID_VERIFIED",
+  "label_status": "Source labels retained; physiological correctness unverified",
+  "preprocessing": "grayscale replicated to RGB; original geometry; classification square crop with 5% border",
+  "warning": "All old splits are development data after prior inspection. New test is exploratory, not an untouched final benchmark."
+}

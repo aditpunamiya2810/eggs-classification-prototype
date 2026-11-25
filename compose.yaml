@@ -1,0 +1,19 @@
+services:
+  eggscope:
+    build: .
+    ports:
+      - "127.0.0.1:7860:7860"
+    environment:
+      EGGSCOPE_USERNAME: ${EGGSCOPE_USERNAME:-reviewer}
+      EGGSCOPE_PASSWORD: ${EGGSCOPE_PASSWORD:?Set EGGSCOPE_PASSWORD in .env first}
+      EGGSCOPE_CPU_THREADS: "2"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=536870912,mode=1777
+    mem_limit: 4g
+    cpus: 2
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

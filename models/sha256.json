@@ -1,0 +1,8 @@
+{
+  "inference_config.json": "8688a5c977d3fa03033abd3a9e83a1a3429855082cdd2f045246b0a56c6fcec7",
+  "dataset_audit.json": "b9aca1734ae2ff4b7c153ccd3c67f3079b1af58ab2372f5fe0b40593562e48d2",
+  "best.pt": "18546bde5026aae97f36cfa87ad125a2e72ad57ea3c46b391a099161242a9fc9",
+  "fertility.pt": "507290a0991dd94c385c1b3394795ce135b2b381183c5a2eb0c62db90592f0d6",
+  "evaluation.json": "6bd5b94e3848a98f4c9075854cce1316e6faabe09d2d9ac7356f41bf0714fe26",
+  "SOURCE_DATASET.txt": "acfbb9dfb4c3c789d9f07674fbd0a0efc3cd451ddff39fb82f92c5dd5c7acf25"
+}

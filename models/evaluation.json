@@ -1,0 +1,84 @@
+{
+  "scope": "Validation/test cover single eggs only. No independent tray generalization estimate is available.",
+  "grouping_status": "INFERRED_NOT_PHYSICAL_ID_VERIFIED",
+  "split_warning": "All old splits are development data after prior inspection. New test is exploratory, not an untouched final benchmark.",
+  "class_labels_verified": false,
+  "target_camera_accuracy": "NOT_MEASURED",
+  "thresholds_calibrated": false,
+  "detection": {
+    "val": {
+      "metrics/precision(B)": 0.8974605883096655,
+      "metrics/recall(B)": 0.8754523536600997,
+      "metrics/mAP50(B)": 0.9537685230024214,
+      "metrics/mAP50-95(B)": 0.35415228022305306,
+      "fitness": 0.35415228022305306
+    },
+    "test": {
+      "metrics/precision(B)": 0.9495511967832135,
+      "metrics/recall(B)": 0.9666666666666667,
+      "metrics/mAP50(B)": 0.9659523809523808,
+      "metrics/mAP50-95(B)": 0.39986907016970774,
+      "fitness": 0.39986907016970774
+    }
+  },
+  "classification_ground_truth_crops": {
+    "val": {
+      "images": 30,
+      "assessed": 30,
+      "coverage": 1.0,
+      "raw_accuracy": 1.0,
+      "accuracy_when_assessed": 1.0
+    },
+    "test": {
+      "images": 30,
+      "assessed": 30,
+      "coverage": 1.0,
+      "raw_accuracy": 1.0,
+      "accuracy_when_assessed": 1.0
+    }
+  },
+  "end_to_end_single": {
+    "val": {
+      "images": 30,
+      "located": 28,
+      "missed": 2,
+      "extra_boxes": 13,
+      "assessed": 18,
+      "coverage": 0.6,
+      "correct_localized_and_classified": 18,
+      "overall_success_fraction": 0.6,
+      "success_fraction_when_assessed": 1.0,
+      "per_source_class": {
+        "Fertile": {
+          "images": 15,
+          "correct": 8
+        },
+        "Infertile": {
+          "images": 15,
+          "correct": 10
+        }
+      }
+    },
+    "test": {
+      "images": 30,
+      "located": 29,
+      "missed": 1,
+      "extra_boxes": 9,
+      "assessed": 21,
+      "coverage": 0.7,
+      "correct_localized_and_classified": 21,
+      "overall_success_fraction": 0.7,
+      "success_fraction_when_assessed": 1.0,
+      "per_source_class": {
+        "Fertile": {
+          "images": 15,
+          "correct": 11
+        },
+        "Infertile": {
+          "images": 15,
+          "correct": 10
+        }
+      }
+    }
+  }
+}
