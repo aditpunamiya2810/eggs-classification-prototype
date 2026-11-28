@@ -4,10 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>EggScope prototype</title>
-  <link rel="stylesheet" href="/static/styles.css?v=large-video-1">
-  <script src="/static/app.js?v=large-video-1" type="module"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=standard-5fps-1">
+  <script src="/static/app.js?v=standard-5fps-1" type="module"></script>
 </head>
-
 <body>
 <main>
   <header>
@@ -45,34 +44,10 @@
     <input id="mediaFile" type="file" accept="image/*">
 
     <div id="videoSettings" hidden>
-      <label>
-        Video analysis
-        <select id="videoMethod">
-          <option value="sampled">
-            Sample selected frames from your device
-          </option>
-          <option value="server">
-            Analyze every decoded frame using server upload
-          </option>
-        </select>
-      </label>
-
-      <div id="samplingSettings">
-        <label>
-          Samples per second
-          <select id="sampleRate">
-            <option value="1">1</option>
-            <option value="2" selected>2</option>
-            <option value="5">5</option>
-          </select>
-        </label>
-      </div>
-
       <p id="videoHint" class="muted">
-        Choose videos up to 500 MB and 90 seconds.
-        The video stays on your device; sampled images are sent
-        for analysis. Sampling can miss events between samples
-        and does not analyze every frame. Keep this tab open.
+        Videos up to 500 MB and 90 seconds are analyzed automatically
+        at 5 samples per second. Only sampled images are sent to the
+        server. Keep this tab open.
       </p>
     </div>
 
@@ -80,17 +55,11 @@
       Use one fully visible egg at a fixed candling station.
     </p>
 
-    <label id="experimentalLabel" class="check" hidden>
-      <input id="experimentalTray" type="checkbox">
-      Try fertility predictions for each tray egg
-      (experimental; not validated).
-    </label>
-
-    <label id="confirmationLabel" class="check">
-      <input id="setupConfirmed" type="checkbox">
-      The egg is being candled, and the setup and incubation stage
-      match the model’s training conditions.
-    </label>
+    <p id="assessmentNotice" class="muted">
+      Automatic fertility assessment is enabled. The app assumes
+      compatible candling conditions; this is not a verified capture
+      confirmation. Tray fertility predictions remain experimental.
+    </p>
 
     <p class="muted">
       <a href="/capture-setup" target="_blank" rel="noopener">
@@ -100,7 +69,6 @@
 
     <details class="settings">
       <summary>Optional setting</summary>
-
       <label>
         Detection threshold
         <input
@@ -112,7 +80,6 @@
           value="0.25"
         >
       </label>
-
       <p class="muted">
         Uses the model’s saved threshold.
         Lower values can add false detections.
@@ -142,7 +109,6 @@
 
   <section aria-labelledby="resultHeading">
     <h2 id="resultHeading">Result</h2>
-
     <p id="resultTitle">No result yet.</p>
 
     <img
@@ -200,13 +166,12 @@
 
   <footer>
     Video sampling: up to 500 MB (500,000,000 bytes) and 90 seconds,
-    at 1, 2 or 5 samples per second. Only sampled images are sent
+    at a fixed 5 samples per second. Only sampled images are sent
     to the server; the full video stays on your device.
-    Keep the tab open and download the CSV before closing or refreshing.
-    The optional every-frame server mode retains its smaller upload
-    and processing limits. Experimental predictions—not verified
-    fertility. “Unable to assess” means the model or capture
-    conditions could not support an assessment. Counts are per frame.
+    Keep the tab open and download the CSV before closing or
+    refreshing. Experimental predictions—not verified fertility.
+    “Unable to assess” means the model or capture conditions
+    could not support an assessment. Counts are per frame.
   </footer>
 </main>
 
