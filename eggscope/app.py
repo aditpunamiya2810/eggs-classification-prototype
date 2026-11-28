@@ -28,6 +28,19 @@ BASE = Path(__file__).resolve().parent
 log = logging.getLogger("eggscope")
 
 
+def mark_assumed_setup(result, assumed):
+    """Distinguish automatic assumptions from operator confirmation."""
+    if assumed:
+        result["setup_assumed"] = True
+        result["setup_confirmed"] = False
+
+        for detection in result.get("detections", []):
+            if detection.get("candling_status") == "operator_confirmed":
+                detection["candling_status"] = "assumed_compatible"
+
+    return result
+
+
 def create_app(service=None, settings=None):
     settings = settings or Settings.from_env()
     settings.validate()
@@ -75,6 +88,7 @@ def create_app(service=None, settings=None):
     def ready():
         if not app.state.ready:
             raise HTTPException(503, "Starting")
+
         return {"status": "ready"}
 
     @app.get("/")
@@ -142,6 +156,7 @@ def create_app(service=None, settings=None):
         capture_mode: str = Form("single"),
         setup_confirmed: bool = Form(False),
         experimental_tray: bool = Form(False),
+        setup_assumed: bool = Form(False),
     ):
         acquired = False
 
@@ -149,6 +164,7 @@ def create_app(service=None, settings=None):
             validate(capture_mode, confidence)
 
             acquired = lock.acquire(blocking=False)
+
             if not acquired:
                 raise HTTPException(
                     429,
@@ -184,8 +200,13 @@ def create_app(service=None, settings=None):
                 confidence=confidence,
                 return_image=return_image,
                 capture_mode=capture_mode,
-                setup_confirmed=setup_confirmed,
+                setup_confirmed=(setup_confirmed or setup_assumed),
                 experimental_tray=experimental_tray,
+            )
+
+            mark_assumed_setup(
+                result,
+                setup_assumed and not setup_confirmed,
             )
 
             result["processed_at_utc"] = (
@@ -204,12 +225,15 @@ def create_app(service=None, settings=None):
 
         except RuntimeError as exc:
             log.exception("Image inference failed")
+
             raise HTTPException(
-                500, "Inference failed. Check server logs."
+                500,
+                "Inference failed. Check server logs.",
             ) from exc
 
         finally:
             image.file.close()
+
             if acquired:
                 lock.release()
 
@@ -221,6 +245,7 @@ def create_app(service=None, settings=None):
         capture_mode: str = Form("single"),
         setup_confirmed: bool = Form(False),
         experimental_tray: bool = Form(False),
+        setup_assumed: bool = Form(False),
     ):
         path = None
         acquired = False
@@ -229,6 +254,7 @@ def create_app(service=None, settings=None):
             validate(capture_mode, confidence)
 
             suffix = Path(video.filename or "").suffix.lower()
+
             if suffix not in {
                 ".mp4", ".mov", ".avi", ".mkv", ".webm", ".m4v"
             }:
@@ -238,6 +264,7 @@ def create_app(service=None, settings=None):
                 )
 
             acquired = lock.acquire(blocking=False)
+
             if not acquired:
                 raise HTTPException(
                     429,
@@ -245,7 +272,8 @@ def create_app(service=None, settings=None):
                 )
 
             fd, name = tempfile.mkstemp(
-                suffix=suffix, prefix="eggscope-"
+                suffix=suffix,
+                prefix="eggscope-",
             )
             path = Path(name)
 
@@ -257,7 +285,8 @@ def create_app(service=None, settings=None):
 
                     if total > settings.max_video_bytes:
                         raise HTTPException(
-                            413, "Video exceeds upload limit."
+                            413,
+                            "Video exceeds upload limit.",
                         )
 
                     target.write(chunk)
@@ -268,8 +297,10 @@ def create_app(service=None, settings=None):
         except BaseException:
             if path:
                 path.unlink(missing_ok=True)
+
             if acquired:
                 lock.release()
+
             raise
 
         finally:
@@ -282,7 +313,7 @@ def create_app(service=None, settings=None):
             service,
             confidence,
             capture_mode,
-            setup_confirmed,
+            setup_confirmed or setup_assumed,
             experimental_tray,
             settings,
             cancel,
@@ -297,21 +328,37 @@ def create_app(service=None, settings=None):
                         break
 
                     worker = asyncio.create_task(
-                        run_in_threadpool(next, generator, sentinel)
+                        run_in_threadpool(
+                            next,
+                            generator,
+                            sentinel,
+                        )
                     )
 
                     try:
                         packet = await asyncio.shield(worker)
+
                     except asyncio.CancelledError:
                         cancel.set()
+
                         with anyio.CancelScope(shield=True):
                             await worker
+
                         raise
 
                     if packet is sentinel:
                         break
 
-                    yield json.dumps(packet, allow_nan=False) + "\n"
+                    if packet.get("type") == "frame":
+                        mark_assumed_setup(
+                            packet["frame"],
+                            setup_assumed and not setup_confirmed,
+                        )
+
+                    yield json.dumps(
+                        packet,
+                        allow_nan=False,
+                    ) + "\n"
 
             except asyncio.CancelledError:
                 raise
