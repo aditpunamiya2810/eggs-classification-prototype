@@ -13,6 +13,8 @@ const DEFAULT_LIMITS = {
   server_video_max_frames: 120
 };
 
+const SAMPLE_RATE = 5;
+
 const state = {
   limits: { ...DEFAULT_LIMITS },
   model: null,
@@ -88,7 +90,7 @@ async function jsonResponse(response, fallback = 'Request failed.') {
   if (response.status === 413) {
     throw new Error(
       'Upload rejected: the request is too large. ' +
-      'For large videos choose “Sample selected frames from your device”.'
+      'Reduce the image resolution and retry.'
     );
   }
 
@@ -120,31 +122,21 @@ async function api(url, options = {}) {
 }
 
 function videoMethod() {
-  return $('videoMethod').value || 'sampled';
+  return 'sampled';
 }
 
 function updateVideoHint() {
-  const sampled = videoMethod() === 'sampled';
   const limits = state.limits;
 
   $('videoSettings').hidden = $('sourceMode').value !== 'video';
-  $('samplingSettings').hidden = !sampled;
 
-  $('videoHint').textContent = sampled
-    ? (
-      `Up to ${limits.browser_video_max_bytes / 1000000} MB and ` +
-      `${limits.browser_video_max_seconds} seconds. ` +
-      'Only sampled images are sent to the server. ' +
-      'This does not analyze every frame. Keep this tab open; ' +
-      'processing can take longer than playback.'
-    )
-    : (
-      'Every decoded frame is analyzed on the server. Upload limit: ' +
-      `${(limits.server_video_max_bytes / 1024 ** 2).toFixed(1)} MiB, ` +
-      `${limits.server_video_max_seconds} seconds, ` +
-      `${limits.server_video_max_frames} frames. ` +
-      'Use sampling for larger files.'
-    );
+  $('videoHint').textContent = (
+    `Up to ${limits.browser_video_max_bytes / 1000000} MB and ` +
+    `${limits.browser_video_max_seconds} seconds. ` +
+    `Automatic sampling at ${SAMPLE_RATE} images per second. ` +
+    'Only sampled images are sent to the server; ' +
+    'this does not analyze every frame. Keep this tab open.'
+  );
 }
 
 function validateVideo(file, video, method = videoMethod()) {
@@ -163,10 +155,7 @@ function validateVideo(file, video, method = videoMethod()) {
     throw new Error(
       sampled
         ? `Video exceeds ${bytes / 1000000} MB. Choose a smaller file.`
-        : (
-          'This video is too large for server upload. ' +
-          'Choose “Sample selected frames from your device”.'
-        )
+        : 'This video is too large for server upload.'
     );
   }
 
@@ -178,8 +167,7 @@ function validateVideo(file, video, method = videoMethod()) {
 
   if (video.duration > seconds + 0.001) {
     throw new Error(
-      `Video exceeds ${seconds} seconds. Trim it first` +
-      (sampled ? '.' : ' or choose browser sampling.')
+      `Video exceeds ${seconds} seconds. Trim it first.`
     );
   }
 }
@@ -221,7 +209,6 @@ function resetMedia(resetInput = true) {
   state.file = null;
 
   clearResult();
-  $('setupConfirmed').checked = false;
 
   if (state.url) {
     URL.revokeObjectURL(state.url);
@@ -249,10 +236,13 @@ $('sourceMode').onchange = () => {
   $('mediaFile').hidden = mode === 'camera';
   $('mediaLabel').hidden = mode === 'camera';
 
-  $('mediaFile').accept = mode === 'video' ? 'video/*' : 'image/*';
-  $('mediaLabel').textContent = (
-    mode === 'video' ? 'Choose a video' : 'Choose an image'
-  );
+  $('mediaFile').accept = mode === 'video'
+    ? 'video/*'
+    : 'image/*';
+
+  $('mediaLabel').textContent = mode === 'video'
+    ? 'Choose a video'
+    : 'Choose an image';
 
   status(
     mode === 'camera'
@@ -267,20 +257,17 @@ $('captureMode').onchange = () => {
   stop();
   clearResult();
 
-  $('setupConfirmed').checked = false;
-
   const tray = $('captureMode').value === 'tray';
-
-  $('experimentalTray').checked = false;
-  $('experimentalLabel').hidden = !tray;
-  $('confirmationLabel').hidden = tray;
 
   $('modeHint').textContent = tray
     ? (
-      'Tray mode detects eggs. Optional fertility predictions are ' +
-      'experimental and require candling confirmation.'
+      'Tray mode detects eggs and automatically attempts experimental ' +
+      'fertility predictions for eligible egg crops.'
     )
-    : 'Use one fully visible egg at a fixed candling station.';
+    : (
+      'Use one fully visible egg at a fixed candling station. ' +
+      'Fertility assessment is automatic for eligible captures.'
+    );
 
   status('Capture mode changed. Analyze again.');
 };
@@ -396,15 +383,8 @@ $('mediaFile').onchange = async () => {
 
     status(
       $('sourceMode').value === 'video'
-        ? (
-          `Video ready (` +
-          `${videoMethod() === 'sampled' ? 'sampled images' : 'every decoded frame'}` +
-          '). Confirm the candling setup if applicable, then analyze.'
-        )
-        : (
-          'Source ready. Confirm the candling setup if applicable, ' +
-          'then analyze.'
-        )
+        ? 'Video ready. Click Analyze video to begin automatic assessment.'
+        : 'Source ready. Click Analyze image to begin automatic assessment.'
     );
   } catch (error) {
     if (generation === state.generation) {
@@ -538,12 +518,10 @@ async function inspect(generation) {
   form.append('image', blob, state.file?.name || 'frame.jpg');
   form.append('confidence', $('confidence').value);
   form.append('capture_mode', $('captureMode').value);
-  form.append(
-    'setup_confirmed', String($('setupConfirmed').checked)
-  );
-  form.append(
-    'experimental_tray', String($('experimentalTray').checked)
-  );
+
+  form.append('setup_confirmed', 'false');
+  form.append('setup_assumed', 'true');
+  form.append('experimental_tray', 'true');
   form.append('return_image', 'true');
 
   state.controller = new AbortController();
@@ -662,27 +640,6 @@ api('/api/status')
     status('Server unavailable. Refresh after startup finishes.', true);
   });
 
-$('experimentalTray').onchange = () => {
-  stop();
-  clearResult();
-
-  $('setupConfirmed').checked = false;
-
-  $('confirmationLabel').hidden = (
-    $('captureMode').value === 'tray' &&
-    !$('experimentalTray').checked
-  );
-
-  status(
-    $('experimentalTray').checked
-      ? (
-        'Experimental tray predictions enabled. ' +
-        'Confirm that the eggs are candled before analysis.'
-      )
-      : 'Tray fertility classification is off.'
-  );
-};
-
 function csvValue(value) {
   let text = String(value ?? '');
 
@@ -734,6 +691,8 @@ function recordFrame(frame) {
       frame.requested_video_time_seconds ?? ''
     ),
     sampling_rate_fps: frame.sampling_rate_fps ?? '',
+    setup_assumed: Boolean(frame.setup_assumed),
+    setup_confirmed: Boolean(frame.setup_confirmed),
     capture_mode: frame.capture_mode || $('captureMode').value,
     eggs: frame.total,
     fertile: c.Fertile || 0,
@@ -751,6 +710,7 @@ function recordFrame(frame) {
         fertility_score: d.fertility_confidence ?? null,
         fertility_status: d.fertility_status || 'unassessed',
         experimental: Boolean(d.experimental),
+        candling_status: d.candling_status || 'not_confirmed',
         box: d.box,
         reasons: d.assessment_issues || []
       }))
@@ -832,12 +792,9 @@ async function analyzeServerVideo(generation) {
   form.append('video', state.file, state.file.name);
   form.append('confidence', $('confidence').value);
   form.append('capture_mode', $('captureMode').value);
-  form.append(
-    'setup_confirmed', String($('setupConfirmed').checked)
-  );
-  form.append(
-    'experimental_tray', String($('experimentalTray').checked)
-  );
+  form.append('setup_confirmed', 'false');
+  form.append('setup_assumed', 'true');
+  form.append('experimental_tray', 'true');
 
   state.controller = new AbortController();
 
@@ -917,7 +874,6 @@ async function analyzeServerVideo(generation) {
 
       if (done) {
         buffer += decoder.decode();
-
         if (buffer.trim()) packet(buffer);
         break;
       }
@@ -945,25 +901,6 @@ async function analyzeServerVideo(generation) {
   }
 }
 
-$('videoMethod').onchange = () => {
-  stop();
-  clearResult();
-  updateVideoHint();
-
-  status(
-    'Video analysis mode changed. Click Analyze video to start a new run.'
-  );
-};
-
-$('sampleRate').onchange = () => {
-  stop();
-  clearResult();
-
-  status(
-    'Sampling rate changed. Click Analyze video to start a new run.'
-  );
-};
-
 function abortError() {
   return Object.assign(
     new Error('Analysis stopped.'),
@@ -989,9 +926,7 @@ function sampleTimes(duration, rate, maxSamples) {
   const count = Math.ceil(duration * rate);
 
   if (count > maxSamples) {
-    throw new Error(
-      'Too many samples. Choose a lower sampling rate.'
-    );
+    throw new Error('Too many samples for this video.');
   }
 
   return Array.from(
@@ -1176,18 +1111,12 @@ async function sendVideoSample(blob, options, signal) {
 async function analyzeVideo(generation) {
   const file = state.file;
   const video = $('sourceVideo');
-  const method = videoMethod();
 
   if (!file) throw new Error('Choose a video first.');
 
-  validateVideo(file, video, method);
+  validateVideo(file, video);
 
-  if (method === 'server') {
-    await analyzeServerVideo(generation);
-    return;
-  }
-
-  const rate = Number($('sampleRate').value || 2);
+  const rate = SAMPLE_RATE;
 
   const times = sampleTimes(
     video.duration,
@@ -1203,8 +1132,9 @@ async function analyzeVideo(generation) {
   const options = {
     confidence: $('confidence').value,
     capture_mode: $('captureMode').value,
-    setup_confirmed: $('setupConfirmed').checked,
-    experimental_tray: $('experimentalTray').checked,
+    setup_confirmed: false,
+    setup_assumed: true,
+    experimental_tray: true,
     return_image: true
   };
 
@@ -1267,7 +1197,6 @@ async function analyzeVideo(generation) {
         'Download the CSV before closing this tab.'
       );
 
-      // Pace requests to stay below 100 requests per minute.
       if (index + 1 < times.length) {
         await delay(
           Math.max(0, 650 - (Date.now() - started)),
